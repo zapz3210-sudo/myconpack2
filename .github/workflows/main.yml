@@ -1,0 +1,36 @@
+name: Build Icon Pack APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Works whether you uploaded MyIconPack.zip or the unzipped project folder
+      - name: Find the project
+        run: |
+          if [ -f MyIconPack.zip ]; then unzip -q -o MyIconPack.zip; fi
+          if [ -f MyIconPack/settings.gradle.kts ]; then echo "PROJ=MyIconPack" >> $GITHUB_ENV
+          else echo "PROJ=." >> $GITHUB_ENV; fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build APK
+        working-directory: ${{ env.PROJ }}
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: icon-pack-apk
+          path: ${{ env.PROJ }}/app/build/outputs/apk/debug/*.apk
